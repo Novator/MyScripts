@@ -18,12 +18,16 @@
 require 'uri'
 require 'async/dns'
 
+
 INTERNAL_LIST = [
 't2.ru',
 'mail.ru',
 'ya.ru',
+'vk.com',
 'yandex.ru',
+'yandex.net',
 'ozon.ru',
+'ozonusercontent.com',
 'opennet.ru',
 'gismeteo.ru',
 'habr.com',
@@ -119,6 +123,7 @@ class MyDnsServer < Async::DNS::Server
     )
 
     @resolver2 ||= Async::DNS::Resolver.new(
+      #Async::DNS::Endpoint.for('176.59.223.158')
       Async::DNS::Endpoint.for('176.59.223.159')
     )
     #resolver.addresses_for("www.google.com.")
@@ -257,6 +262,39 @@ class MyDnsServer < Async::DNS::Server
             elsif suffix=='sn-5hne6nzy'
               #172.217.132.166 (rr1---sn-5hne6nzy.googlevideo.com
               addr = '172.217.132.'+(165+num).to_s
+            elsif suffix=='sn-n8v7kn76'
+              #173.194.176.156 (rr10---sn-n8v7kn76.googlevideo.com
+              addr = '173.194.176.'+(146+num).to_s
+            elsif suffix=='sn-n8v7znlk'
+              #173.194.178.95 (rr13---sn-n8v7znlk.googlevideo.com
+              addr = '173.194.178.'+(82+num).to_s
+            elsif suffix=='sn-5hnednss'
+              #172.217.132.201 (rr4---sn-5hnednss.googlevideo.com
+              addr = '172.217.132.'+(197+num).to_s
+            elsif suffix=='sn-n8v7znlr'
+              #173.194.178.151 (rr5---sn-n8v7znlr.googlevideo.com
+              addr = '173.194.178.'+(146+num).to_s
+            elsif suffix=='sn-5hne6nzk'
+              #172.217.132.135 (rr2---sn-5hne6nzk.googlevideo.com
+              addr = '172.217.132.'+(133+num).to_s
+            elsif suffix=='sn-n8v7kn7e'
+              #173.194.163.161 (rr15---sn-n8v7kn7e.googlevideo.com
+              addr = '173.194.163.'+(146+num).to_s
+            elsif suffix=='sn-n8v7knel'
+              #173.194.180.88 (rr6---sn-n8v7knel.googlevideo.com
+              addr = '173.194.180.'+(82+num).to_s
+            elsif suffix=='sn-n8v7kne6'
+              #74.125.110.223 (rr15---sn-n8v7kne6.googlevideo.com
+              addr = '74.125.110.'+(8+num).to_s
+            elsif suffix=='sn-n8v7knes'
+              #173.194.180.155 (rr9---sn-n8v7knes.googlevideo.com
+              addr = '173.194.180.'+(146+num).to_s
+            elsif suffix=='sn-n8v7kn7z'
+              #173.194.176.89 (rr7---sn-n8v7kn7z.googlevideo.com
+              addr = '173.194.176.'+(82+num).to_s
+            elsif suffix=='sn-5hne6nsk'
+              #172.217.132.42 (rr5---sn-5hne6nsk.googlevideo.com
+              addr = '172.217.132.'+(37+num).to_s
             end
             if addr
               tabled = true
@@ -268,6 +306,9 @@ class MyDnsServer < Async::DNS::Server
             puts '  Unknown prefix. Resolving1..'
             addr = get_addr_from_resolver(transaction, @resolver1)
           end
+        elsif name=='openpgpkey.archlinux.org'
+          addr = '127.0.0.1'
+          tabled = true
         elsif domain_in_list?(domain2, EXTERNAL_LIST)
           p '+++EXTERNAL!'
           addr = get_addr_from_resolver(transaction, @resolver1)
@@ -283,7 +324,7 @@ class MyDnsServer < Async::DNS::Server
               addr = get_addr_from_resolver(transaction, @resolver2)
             else
               p '+++EXTERNAL OTHER!'
-              addr = get_addr_from_resolver(transaction, @resolver1)
+              addr = get_addr_from_resolver(transaction, @resolver2)
             end
           end
         end
@@ -296,9 +337,9 @@ class MyDnsServer < Async::DNS::Server
           if tabled
             puts(' tabled addr='+addr_s+' ('+name+')')
           else
+            LocalCache[name] = addr_s
             puts(' resolved addr='+addr_s+' ('+name+')')
           end
-          LocalCache[name] = addr_s
         end
       end
 
@@ -356,8 +397,17 @@ endpoint = Async::DNS::Endpoint.for('127.0.0.1', port: 53)
 server = MyDnsServer.new(endpoint)
 #p '------'
 #p server.ip_address_list
-server.run
-#server.stop
+
+puts 'Run server..'
+Thread.new do
+  server.run
+end
+
+puts 'Press <Enter> to quit.'
+str = gets()
+
+puts 'Stop server..'
+#p server.methods
 
 #Async do
 #  endpoint = Async::DNS::Server.default_endpoint(5300)
