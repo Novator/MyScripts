@@ -123,8 +123,8 @@ class MyDnsServer < Async::DNS::Server
     )
 
     @resolver2 ||= Async::DNS::Resolver.new(
-      #Async::DNS::Endpoint.for('176.59.223.158')
-      Async::DNS::Endpoint.for('176.59.223.159')
+      Async::DNS::Endpoint.for('176.59.223.158')
+      #Async::DNS::Endpoint.for('192.168.208.254') #('176.59.223.159')
     )
     #resolver.addresses_for("www.google.com.")
     # => [#<Resolv::IPv4 172.217.167.100>, #<Resolv::IPv6 2404:6800:4006:809::2004>]
@@ -185,6 +185,66 @@ class MyDnsServer < Async::DNS::Server
 
   LocalCache = {}
 
+  YtHosts = [
+    ['sn-uxaxufvg', '176.59.223',   11,  1,  6],
+    ['sn-n8v7znly', '173.194.178',  210, 13, 0],
+    ['sn-n8v7kn7l', '173.194.163',  210, 15, 0],
+    ['sn-5hne6n6l', '74.125.8',     165, 5, 0],
+    ['sn-5hnekn7z', '74.125.100',   101, 4, 0],
+    ['sn-oj5hn5-5', '74.125.100',   160, 4, 0],
+    ['sn-n8v7snl7', '173.194.151',  18, 16, 0],
+    ['sn-n8v7kn7k', '173.194.177',  18, 3, 0],
+    ['sn-n8v7znsd', '173.194.181',  82, 9, 0],
+    ['sn-n8v7znsr', '173.194.181',  210, 11, 0],
+    ['sn-n8v7kn7s', '173.194.176',  18, 14, 0],
+    ['sn-n8v7kn7d', '173.194.176',  210, 12, 0],
+    ['sn-5hne6nzy', '172.217.132',  165, 1, 0],
+    ['sn-n8v7kn76', '173.194.176',  146, 10, 0],
+    ['sn-n8v7znlk', '173.194.178',  82, 13, 0],
+    ['sn-5hnednss', '172.217.132',  197, 4, 0],
+    ['sn-n8v7znlr', '173.194.178',  146, 5, 0],
+    ['sn-5hne6nzk', '172.217.132',  133, 2, 0],
+    ['sn-n8v7kn7e', '173.194.163',  146, 15, 0],
+    ['sn-n8v7knel', '173.194.180',  82, 6, 0],
+    ['sn-n8v7kne6', '74.125.110' ,  8, 15, 0],
+    ['sn-n8v7knes', '173.194.180',  146, 9, 0],
+    ['sn-n8v7kn7z', '173.194.176',  82, 7, 0],
+    ['sn-5hne6nsk', '172.217.132',  37, 5, 0],
+    ['sn-n8v7zns6', '173.194.181',  18, 16, 0],
+    ['sn-aj5goc-5', '74.125.111' ,  128, 5, 0],
+    ['sn-4g5ednse', '173.194.188',  37, 5, 0],
+    ['sn-5goeen7y', '74.125.110' ,  133, 3, 0],
+    ['sn-5go7yner', '74.125.110' ,  165, 3, 0],
+    ['sn-aj5go5-5', '173.194.151',  64, 1, 0],
+    ['sn-4g5e6nze', '173.194.187',  197, 4, 0],
+    ['sn-4g5lznl7', '74.125.163' ,  165, 1, 0]]
+
+  GoodYtIPs = ['176.59.223.13', '74.125.111.115', '74.125.154.245', '176.59.223.14']
+
+  def calc_addr(ind, num=nil)
+    rec = YtHosts[ind]
+    num ||= rec[3]
+    addr = rec[1]+'.'+(rec[2]+num).to_s
+  end
+
+  def rand_ip_addr()
+    ind = rand(YtHosts.size)
+    addr = calc_addr(ind)
+  end
+
+  def get_addr_by_suffix(suffix, num)
+    addr = nil
+    ind = 0
+    while (ind<YtHosts.size) and (YtHosts[ind][0] != suffix)
+      ind += 1
+    end
+    addr = calc_addr(ind, num) if ind<YtHosts.size
+    addr
+  end
+
+  $last_suffix = nil
+  $last_time = nil
+
   def process(name, resource_class, transaction)
     title = $1
     #if resource_class==Resolv::DNS::Resource::IN::A or resource_class==Resolv::DNS::Resource::IN::HTTPS
@@ -204,11 +264,12 @@ class MyDnsServer < Async::DNS::Server
         if domain2=='googlevideo.com'
           p '***YT-VIDEO!'
           if name=='manifest.googlevideo.com'
-            #'108.177.14.190' 64.233.164.91 74.125.205.190 64.233.162.136 142.250.150.91 209.85.233.91
-            addr = '209.85.233.91'
-            tabled = true
-            #addr = get_addr_from_resolver(transaction, @resolver1)
-          elsif name[0,2]=='rr'
+            #'108.177.14.190' 64.233.164.91 74.125.205.190 64.233.162.136 142.250.150.91 209.85.233.91 172.217.20.174
+            #addr = '172.217.20.174'
+            #tabled = true
+            puts '  Manifest. Resolving1..'
+            addr = get_addr_from_resolver(transaction, @resolver1)
+          elsif (name[0,2]=='rr') #and false
             num = name[2,3]
             #p num
             #num = num[0,1] if num[1]=='-'
@@ -217,91 +278,28 @@ class MyDnsServer < Async::DNS::Server
             #tail = name[6..-1]
             suffix = name[5+num.size, 11]
             num = num.to_i
-            #puts '  tail='+tail.inspect+'  num='+num.inspect
             puts '  suffix='+suffix.inspect+'  num='+num.inspect
-            if suffix=='sn-uxaxufvg'
-              #176.59.223.12 (rr1---sn-uxaxufvg0-n8me.googlevideo.com
-              #176.59.223.13 (rr2---sn-uxaxufvg0-n8me.googlevideo.com
-              #176.59.223.14 (rr3---sn-uxaxufvg0-n8me.googlevideo.com
-              #176.59.223.15 (rr4---sn-uxaxufvg0-n8me.googlevideo.com
-              #176.59.223.17 (rr6---sn-uxaxufvg0-n8me.googlevideo.com
-              addr = '176.59.223.'+(11+num).to_s
-            elsif suffix=='sn-n8v7znly'
-              #173.194.178.223 (rr13---sn-n8v7znly.googlevideo.com)
-              addr = '173.194.178.'+(210+num).to_s
-            elsif suffix=='sn-n8v7kn7l'
-              #173.194.163.225 (rr15---sn-n8v7kn7l.googlevideo.com
-              addr = '173.194.163.'+(210+num).to_s
-            elsif suffix=='sn-5hne6n6l'
-              #74.125.8.170 (rr5---sn-5hne6n6l.googlevideo.com
-              addr = '74.125.8.'+(165+num).to_s
-            elsif suffix=='sn-5hnekn7z'
-              #74.125.100.105 (rr4---sn-5hnekn7z.googlevideo.com
-              addr = '74.125.100.'+(101+num).to_s
-            elsif suffix=='sn-oj5hn5-5'
-              #74.125.100.164 (rr4---sn-oj5hn5-5v.googlevideo.com
-              addr = '74.125.100.'+(160+num).to_s
-            elsif suffix=='sn-n8v7snl7'
-              #173.194.151.34 (rr16---sn-n8v7snl7.googlevideo.com
-              addr = '173.194.151.'+(18+num).to_s
-            elsif suffix=='sn-n8v7kn7k'
-              #173.194.177.21 (rr3---sn-n8v7kn7k.googlevideo.com)
-              addr = '173.194.177.'+(18+num).to_s
-            elsif suffix=='sn-n8v7znsd'
-              #173.194.181.91 (rr9---sn-n8v7znsd.googlevideo.com
-              addr = '173.194.181.'+(82+num).to_s
-            elsif suffix=='sn-n8v7znsr'
-              #173.194.181.221 (rr11---sn-n8v7znsr.googlevideo.com
-              addr = '173.194.181.'+(210+num).to_s
-            elsif suffix=='sn-n8v7kn7s'
-              #173.194.176.32 (rr14---sn-n8v7kn7s.googlevideo.com
-              addr = '173.194.176.'+(18+num).to_s
-            elsif suffix=='sn-n8v7kn7d'
-              #173.194.176.222 (rr12---sn-n8v7kn7d.googlevideo.com
-              addr = '173.194.176.'+(210+num).to_s
-            elsif suffix=='sn-5hne6nzy'
-              #172.217.132.166 (rr1---sn-5hne6nzy.googlevideo.com
-              addr = '172.217.132.'+(165+num).to_s
-            elsif suffix=='sn-n8v7kn76'
-              #173.194.176.156 (rr10---sn-n8v7kn76.googlevideo.com
-              addr = '173.194.176.'+(146+num).to_s
-            elsif suffix=='sn-n8v7znlk'
-              #173.194.178.95 (rr13---sn-n8v7znlk.googlevideo.com
-              addr = '173.194.178.'+(82+num).to_s
-            elsif suffix=='sn-5hnednss'
-              #172.217.132.201 (rr4---sn-5hnednss.googlevideo.com
-              addr = '172.217.132.'+(197+num).to_s
-            elsif suffix=='sn-n8v7znlr'
-              #173.194.178.151 (rr5---sn-n8v7znlr.googlevideo.com
-              addr = '173.194.178.'+(146+num).to_s
-            elsif suffix=='sn-5hne6nzk'
-              #172.217.132.135 (rr2---sn-5hne6nzk.googlevideo.com
-              addr = '172.217.132.'+(133+num).to_s
-            elsif suffix=='sn-n8v7kn7e'
-              #173.194.163.161 (rr15---sn-n8v7kn7e.googlevideo.com
-              addr = '173.194.163.'+(146+num).to_s
-            elsif suffix=='sn-n8v7knel'
-              #173.194.180.88 (rr6---sn-n8v7knel.googlevideo.com
-              addr = '173.194.180.'+(82+num).to_s
-            elsif suffix=='sn-n8v7kne6'
-              #74.125.110.223 (rr15---sn-n8v7kne6.googlevideo.com
-              addr = '74.125.110.'+(8+num).to_s
-            elsif suffix=='sn-n8v7knes'
-              #173.194.180.155 (rr9---sn-n8v7knes.googlevideo.com
-              addr = '173.194.180.'+(146+num).to_s
-            elsif suffix=='sn-n8v7kn7z'
-              #173.194.176.89 (rr7---sn-n8v7kn7z.googlevideo.com
-              addr = '173.194.176.'+(82+num).to_s
-            elsif suffix=='sn-5hne6nsk'
-              #172.217.132.42 (rr5---sn-5hne6nsk.googlevideo.com
-              addr = '172.217.132.'+(37+num).to_s
+            addr = nil #get_addr_by_suffix(suffix, num)
+            #addr = GoodYtIPs[rand(GoodYtIPs.size)]
+            if false and ($last_suffix==suffix) and $last_time and ((Time.now.to_i-$last_time)<=26)
+              addr2 = rand_ip_addr()
+              #addr2 = GoodYtIPs[rand(GoodYtIPs.size)]  #rand_ip_addr()
+              if addr and (addr2 == addr)
+                addr = rand_ip_addr()
+              else
+                addr = addr2
+              end
+              puts '  rand table IP['+suffix+']: '+addr
             end
             if addr
               tabled = true
             else
               puts '  Unknown suffix. Resolving1..'
               addr = get_addr_from_resolver(transaction, @resolver1)
+              tabled = true
             end
+            $last_suffix = suffix
+            $last_time = Time.now.to_i
           else
             puts '  Unknown prefix. Resolving1..'
             addr = get_addr_from_resolver(transaction, @resolver1)
@@ -324,7 +322,7 @@ class MyDnsServer < Async::DNS::Server
               addr = get_addr_from_resolver(transaction, @resolver2)
             else
               p '+++EXTERNAL OTHER!'
-              addr = get_addr_from_resolver(transaction, @resolver2)
+              addr = get_addr_from_resolver(transaction, @resolver1)
             end
           end
         end
